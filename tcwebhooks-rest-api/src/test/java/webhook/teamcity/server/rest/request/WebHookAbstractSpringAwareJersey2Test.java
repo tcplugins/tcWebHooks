@@ -13,6 +13,7 @@ import javax.ws.rs.core.Response.Status;
 
 import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.test.JerseyTest;
+import org.junit.After;
 import org.junit.Before;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.web.context.ContextLoader;
@@ -47,10 +48,11 @@ public abstract class WebHookAbstractSpringAwareJersey2Test extends JerseyTest {
             "webhook.teamcity.server.rest.jersey.HtmlErrorMessageBodyWriter",
                 "org.glassfish.jersey.jackson.JacksonFeature",
                 "webhook.teamcity.test.jerseyprovider.JacksonContextResolver",
+                "webhook.teamcity.test.jerseyprovider.TestNotFoundExceptionMapper",
                 "webhook.teamcity.test.jerseyprovider.TestThrowableExceptionMapper"
     };
 
-    private static volatile WebApplicationContext springContext;
+    private WebApplicationContext springContext;
 
     @Override
     protected Application configure() {
@@ -80,6 +82,16 @@ public abstract class WebHookAbstractSpringAwareJersey2Test extends JerseyTest {
         };
     }
 
+    @After
+    @Override
+    public void tearDown() throws Exception {
+        try {
+            super.tearDown();
+        } finally {
+            clearSpringContext();
+        }
+    }
+
     public void prettyPrint(Object responseMsg) {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         System.out.println(gson.toJson(responseMsg));
@@ -94,11 +106,7 @@ public abstract class WebHookAbstractSpringAwareJersey2Test extends JerseyTest {
         }
     }
 
-    private static synchronized WebApplicationContext ensureSpringContext() {
-        if (springContext != null) {
-            return springContext;
-        }
-
+    private synchronized WebApplicationContext ensureSpringContext() {
         XmlWebApplicationContext webContext = new XmlWebApplicationContext();
         webContext.setServletContext(new MockServletContext());
         webContext.setConfigLocation("classpath:/TestSpringContext-Jersey2.xml");
@@ -107,6 +115,14 @@ public abstract class WebHookAbstractSpringAwareJersey2Test extends JerseyTest {
         setCurrentWebApplicationContext(webContext);
         springContext = webContext;
         return springContext;
+    }
+
+    private synchronized void clearSpringContext() {
+        if (springContext instanceof XmlWebApplicationContext) {
+            ((XmlWebApplicationContext) springContext).close();
+        }
+        springContext = null;
+        setCurrentWebApplicationContext(null);
     }
 
     private static void setCurrentWebApplicationContext(WebApplicationContext context) {
@@ -133,7 +149,12 @@ public abstract class WebHookAbstractSpringAwareJersey2Test extends JerseyTest {
                 if (mapObj instanceof Map) {
                     @SuppressWarnings("rawtypes")
                     Map map = (Map) mapObj;
-                    map.put(Thread.currentThread().getContextClassLoader(), context);
+                    ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+                    if (context == null) {
+                        map.remove(classLoader);
+                    } else {
+                        map.put(classLoader, context);
+                    }
                 }
             } catch (NoSuchFieldException ignored) {
                 // Not present on all Spring versions.

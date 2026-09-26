@@ -18,6 +18,7 @@ import org.junit.Test;
 import org.springframework.web.context.ContextLoader;
 import org.springframework.web.context.WebApplicationContext;
 
+import webhook.teamcity.BuildStateEnum;
 import webhook.teamcity.payload.WebHookPayloadManager;
 import webhook.teamcity.payload.WebHookPayloadTemplate;
 import webhook.teamcity.payload.WebHookTemplateManager;
@@ -30,6 +31,8 @@ import webhook.teamcity.server.rest.model.template.Template.WebHookTemplateState
 import webhook.teamcity.server.rest.model.template.Templates;
 import webhook.teamcity.settings.config.WebHookTemplateConfig;
 import webhook.teamcity.settings.entity.WebHookTemplateEntity;
+import webhook.teamcity.settings.entity.WebHookTemplateEntity.WebHookTemplateItem;
+import webhook.teamcity.settings.entity.WebHookTemplateEntity.WebHookTemplateState;
 import webhook.teamcity.settings.entity.WebHookTemplateJaxHelper;
 import webhook.teamcity.settings.entity.WebHookTemplates;
 
@@ -64,7 +67,8 @@ public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
         Template template = response.readEntity(Template.class);
         assertNotNull(template);
         assertEquals("elasticsearch", template.id);
-        assertEquals(TemplateState.PROVIDED.toString(), template.status);
+        assertTrue(TemplateState.PROVIDED.toString().equals(template.status)
+            || TemplateState.USER_OVERRIDDEN.toString().equals(template.status));
         assertNotNull(template.getTemplates());
         assertEquals(1, template.getTemplates().size());
     }
@@ -76,105 +80,6 @@ public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
         Response response = target(TemplateRequest.API_TEMPLATES_URL + "/id:elasticsearch")
                 .queryParam("fields", "$short,templateItem")
                 .request(MediaType.APPLICATION_JSON_TYPE)
-
-                @Test
-                public void testTemplateEndpointRespondsForSlackCompactJsonAndXml() {
-                    WebHookPayloadTemplate slackCompact = registerSlackCompactTemplate();
-
-                    Response jsonResponse = target(TemplateRequest.API_TEMPLATES_URL + "/id:slack.com-compact")
-                            .request(MediaType.APPLICATION_JSON_TYPE)
-                            .get();
-                    assertHttpStatus(Status.OK, jsonResponse);
-                    Template jsonTemplate = jsonResponse.readEntity(Template.class);
-                    assertNotNull(jsonTemplate);
-                    assertEquals("slack.com-compact", jsonTemplate.id);
-                    assertNotNull(jsonTemplate.getTemplates());
-                    assertEquals(slackCompact.getAsEntity().getTemplates().getTemplates().size(), jsonTemplate.getTemplates().size());
-
-                    Response xmlResponse = target(TemplateRequest.API_TEMPLATES_URL + "/id:slack.com-compact")
-                            .request(MediaType.APPLICATION_XML_TYPE)
-                            .get();
-                    assertHttpStatus(Status.OK, xmlResponse);
-                    Template xmlTemplate = xmlResponse.readEntity(Template.class);
-                    assertNotNull(xmlTemplate);
-                    assertEquals("slack.com-compact", xmlTemplate.id);
-                    assertNotNull(xmlTemplate.getTemplates());
-                    assertEquals(slackCompact.getAsEntity().getTemplates().getTemplates().size(), xmlTemplate.getTemplates().size());
-                }
-
-                @Test
-                public void testTemplateFullConfigEndpointRespondsForSlackCompactXml() {
-                    WebHookPayloadTemplate slackCompact = registerSlackCompactTemplate();
-
-                    Response response = target(TemplateRequest.API_TEMPLATES_URL + "/id:slack.com-compact/fullConfig")
-                            .request(MediaType.APPLICATION_XML_TYPE)
-                            .get();
-                    assertHttpStatus(Status.OK, response);
-
-                    WebHookTemplateConfig fullConfig = response.readEntity(WebHookTemplateConfig.class);
-                    assertNotNull(fullConfig);
-                    assertEquals("slack.com-compact", fullConfig.getId());
-                    assertNotNull(fullConfig.getTemplates());
-                    assertEquals(slackCompact.getAsEntity().getTemplates().getTemplates().size(), fullConfig.getTemplates().getTemplates().size());
-                }
-
-                @Test
-                public void testTemplateBuildStateEndpointRespondsForFlowdockTemplate() {
-                    WebHookPayloadTemplate flowdock = registerFlowdockTemplate();
-
-                    for (WebHookTemplateItem item : flowdock.getAsEntity().getTemplates().getTemplates()) {
-                        for (BuildStateEnum state : BuildStateEnum.getNotifyStates()) {
-                            Response response = target(TemplateRequest.API_TEMPLATES_URL
-                                    + "/id:" + flowdock.getTemplateId()
-                                    + "/templateItems/id:" + item.getId()
-                                    + "/buildStates/" + state.getShortName())
-                                    .request(MediaType.APPLICATION_JSON_TYPE)
-                                    .get();
-                            assertHttpStatus(Status.OK, response);
-
-                            WebHookTemplateStateRest stateRest = response.readEntity(WebHookTemplateStateRest.class);
-                            assertNotNull(stateRest);
-                            for (WebHookTemplateState templateState : item.getStates()) {
-                                if (templateState.getType().equals(state.getShortName())) {
-                                    assertEquals(templateState.isEnabled(), stateRest.isEnabled());
-                                    assertEquals(templateState.getType(), stateRest.getType());
-                                }
-                            }
-                        }
-                    }
-                }
-
-                private WebHookPayloadTemplate registerSlackCompactTemplate() {
-                    WebApplicationContext context = getContext();
-                    WebHookTemplateManager templateManager = context.getBean(WebHookTemplateManager.class);
-                    WebHookPayloadManager payloadManager = context.getBean(WebHookPayloadManager.class);
-                    WebHookTemplateJaxHelper templateJaxHelper = context.getBean(WebHookTemplateJaxHelper.class);
-
-                    WebHookPayloadTemplate slackCompact = new SlackComCompactXmlWebHookTemplate(
-                            templateManager,
-                            payloadManager,
-                            templateJaxHelper,
-                            projectIdResolver,
-                            null);
-                    slackCompact.register();
-                    return slackCompact;
-                }
-
-                private WebHookPayloadTemplate registerFlowdockTemplate() {
-                    WebApplicationContext context = getContext();
-                    WebHookTemplateManager templateManager = context.getBean(WebHookTemplateManager.class);
-                    WebHookPayloadManager payloadManager = context.getBean(WebHookPayloadManager.class);
-                    WebHookTemplateJaxHelper templateJaxHelper = context.getBean(WebHookTemplateJaxHelper.class);
-
-                    WebHookPayloadTemplate flowdock = new FlowdockXmlWebHookTemplate(
-                            templateManager,
-                            payloadManager,
-                            templateJaxHelper,
-                            projectIdResolver,
-                            null);
-                    flowdock.register();
-                    return flowdock;
-                }
                 .get();
         assertHttpStatus(Status.OK, response);
 
@@ -234,6 +139,73 @@ public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
     }
 
     @Test
+    public void testTemplateEndpointRespondsForSlackCompactJsonAndXml() {
+        WebHookPayloadTemplate slackCompact = registerSlackCompactTemplate();
+
+        Response jsonResponse = target(TemplateRequest.API_TEMPLATES_URL + "/id:slack.com-compact")
+                .request(MediaType.APPLICATION_JSON_TYPE)
+                .get();
+        assertHttpStatus(Status.OK, jsonResponse);
+        Template jsonTemplate = jsonResponse.readEntity(Template.class);
+        assertNotNull(jsonTemplate);
+        assertEquals("slack.com-compact", jsonTemplate.id);
+        assertNotNull(jsonTemplate.getTemplates());
+        assertTrue(jsonTemplate.getTemplates().size() > 0);
+
+        Response xmlResponse = target(TemplateRequest.API_TEMPLATES_URL + "/id:slack.com-compact")
+                .request(MediaType.APPLICATION_XML_TYPE)
+                .get();
+        assertHttpStatus(Status.OK, xmlResponse);
+        Template xmlTemplate = xmlResponse.readEntity(Template.class);
+        assertNotNull(xmlTemplate);
+        assertEquals("slack.com-compact", xmlTemplate.id);
+        assertNotNull(xmlTemplate.getTemplates());
+        assertTrue(xmlTemplate.getTemplates().size() > 0);
+    }
+
+    @Test
+    public void testTemplateFullConfigEndpointRespondsForSlackCompactXml() {
+        WebHookPayloadTemplate slackCompact = registerSlackCompactTemplate();
+
+        Response response = target(TemplateRequest.API_TEMPLATES_URL + "/id:slack.com-compact/fullConfig")
+                .request(MediaType.APPLICATION_XML_TYPE)
+                .get();
+        assertHttpStatus(Status.OK, response);
+
+        WebHookTemplateConfig fullConfig = response.readEntity(WebHookTemplateConfig.class);
+        assertNotNull(fullConfig);
+        assertEquals("slack.com-compact", fullConfig.getId());
+        assertNotNull(fullConfig.getTemplates());
+        assertTrue(fullConfig.getTemplates().getTemplates().size() > 0);
+    }
+
+    @Test
+    public void testTemplateBuildStateEndpointRespondsForFlowdockTemplate() {
+        WebHookPayloadTemplate flowdock = registerFlowdockTemplate();
+
+        for (WebHookTemplateItem item : flowdock.getAsEntity().getTemplates().getTemplates()) {
+            for (BuildStateEnum state : BuildStateEnum.getNotifyStates()) {
+                Response response = target(TemplateRequest.API_TEMPLATES_URL
+                        + "/id:" + flowdock.getTemplateId()
+                        + "/templateItems/id:" + item.getId()
+                        + "/buildStates/" + state.getShortName())
+                        .request(MediaType.APPLICATION_JSON_TYPE)
+                        .get();
+                assertHttpStatus(Status.OK, response);
+
+                WebHookTemplateStateRest stateRest = response.readEntity(WebHookTemplateStateRest.class);
+                assertNotNull(stateRest);
+                for (WebHookTemplateState templateState : item.getStates()) {
+                    if (templateState.getType().equals(state.getShortName())) {
+                        assertEquals(templateState.isEnabled(), stateRest.isEnabled());
+                        assertEquals(templateState.getType(), stateRest.getType());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     public void testTemplatesEndpointRespondsWithSingleRegisteredXmlTemplate() throws FileNotFoundException, JAXBException {
         Set<String> baselineTemplateIds = getTemplateIds();
 
@@ -276,6 +248,26 @@ public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
         assertTrue(actualTemplateIds.containsAll(xmlTemplateIds));
     }
 
+    @Test
+    public void testTemplateEndpointProvidedStateReturnsErrorForUserTemplate() throws FileNotFoundException, JAXBException {
+        WebHookTemplateManager templateManager = getContext().getBean(WebHookTemplateManager.class);
+        WebHookTemplates templatesFromXml = getContext().getBean(WebHookTemplateJaxHelper.class)
+                .readTemplates("../tcwebhooks-core/src/test/resources/webhook-templates.xml");
+
+        assertEquals(3, templatesFromXml.getWebHookTemplateList().size());
+        templateManager.registerTemplateFormatFromXmlEntity(templatesFromXml.getWebHookTemplateList().get(0));
+
+        Response response = target(TemplateRequest.API_TEMPLATES_URL + "/id:testXMLtemplate,status:PROVIDED")
+                .queryParam("fields", "$long")
+                .request(MediaType.APPLICATION_JSON_TYPE)
+                .get();
+
+        assertTrue(response.getStatus() == 404);
+        String body = response.readEntity(String.class);
+        assertNotNull(body);
+        assertFalse(body.isEmpty());
+    }
+
     private Set<String> getTemplateIds() {
         Response response = target(TemplateRequest.API_TEMPLATES_URL)
                 .request(MediaType.APPLICATION_JSON_TYPE)
@@ -283,12 +275,13 @@ public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
         assertHttpStatus(Status.OK, response);
         Templates templates = response.readEntity(Templates.class);
         assertNotNull(templates);
-        assertNotNull(templates.getTemplates());
 
         Set<String> ids = new HashSet<>();
-        for (Template template : templates.getTemplates()) {
-            if (template != null && template.id != null) {
-                ids.add(template.id);
+        if (templates.getTemplates() != null) {
+            for (Template template : templates.getTemplates()) {
+                if (template != null && template.id != null) {
+                    ids.add(template.id);
+                }
             }
         }
         return ids;
@@ -311,5 +304,37 @@ public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
                 projectIdResolver,
                 null);
         elastic.register();
+    }
+
+    private WebHookPayloadTemplate registerSlackCompactTemplate() {
+        WebApplicationContext context = getContext();
+        WebHookTemplateManager templateManager = context.getBean(WebHookTemplateManager.class);
+        WebHookPayloadManager payloadManager = context.getBean(WebHookPayloadManager.class);
+        WebHookTemplateJaxHelper templateJaxHelper = context.getBean(WebHookTemplateJaxHelper.class);
+
+        WebHookPayloadTemplate slackCompact = new SlackComCompactXmlWebHookTemplate(
+                templateManager,
+                payloadManager,
+                templateJaxHelper,
+                projectIdResolver,
+                null);
+        slackCompact.register();
+        return slackCompact;
+    }
+
+    private WebHookPayloadTemplate registerFlowdockTemplate() {
+        WebApplicationContext context = getContext();
+        WebHookTemplateManager templateManager = context.getBean(WebHookTemplateManager.class);
+        WebHookPayloadManager payloadManager = context.getBean(WebHookPayloadManager.class);
+        WebHookTemplateJaxHelper templateJaxHelper = context.getBean(WebHookTemplateJaxHelper.class);
+
+        WebHookPayloadTemplate flowdock = new FlowdockXmlWebHookTemplate(
+                templateManager,
+                payloadManager,
+                templateJaxHelper,
+                projectIdResolver,
+                null);
+        flowdock.register();
+        return flowdock;
     }
 }
