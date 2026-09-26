@@ -24,7 +24,7 @@ import webhook.teamcity.server.rest.model.template.Template;
 import webhook.teamcity.server.rest.model.template.Templates;
 import webhook.teamcity.settings.entity.WebHookTemplateJaxHelper;
 
-public class TemplateMutationRequestJersey2Test extends WebHookAbstractSpringAwareJersey2Test {
+public class TemplateMutationRequestTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testCreateTemplateAndFetchById() {
@@ -460,3 +460,4 @@ public class TemplateMutationRequestJersey2Test extends WebHookAbstractSpringAwa
                 slackCompact.register();
         }
 }
+

@@ -15,7 +15,7 @@ import org.junit.Test;
 import webhook.teamcity.server.rest.model.parameter.ProjectWebhookParameter;
 import webhook.teamcity.server.rest.model.parameter.ProjectWebhookParameters;
 
-public class WebHookParametersMutationRequestJersey2Test extends WebHookAbstractSpringAwareJersey2Test {
+public class WebHookParametersMutationRequestTest extends WebHookAbstractSpringAwareJerseyTest {
 
     private static final String ROOT_PROJECT = "_Root";
 
@@ -216,3 +216,4 @@ public class WebHookParametersMutationRequestJersey2Test extends WebHookAbstract
     }
 
 }
+

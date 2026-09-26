@@ -14,7 +14,7 @@ import org.junit.Test;
 import webhook.teamcity.server.rest.model.parameter.ProjectWebhookParameter;
 import webhook.teamcity.server.rest.model.parameter.ProjectWebhookParameters;
 
-public class WebHookParametersRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class WebHookParametersRequestReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testParametersEndpointRespondsJson() {
@@ -97,3 +97,4 @@ public class WebHookParametersRequestJersey2ReadOnlyTest extends WebHookAbstract
         assertNotNull(single.getHref());
     }
 }
+

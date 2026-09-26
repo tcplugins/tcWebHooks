@@ -32,7 +32,7 @@ import webhook.teamcity.server.rest.model.webhook.ProjectWebhooks;
 import webhook.testframework.WebHookMockingFramework;
 import webhook.testframework.WebHookMockingFrameworkImpl;
 
-public class ViewExistingWebHookJersey2ReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class ViewExistingWebHookReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testShortJsonWebHooksRequestHidesAuthentication() throws JAXBException, IOException, JDOMException {
@@ -262,3 +262,4 @@ public class ViewExistingWebHookJersey2ReadOnlyTest extends WebHookAbstractSprin
         projectSettingsManager.readFrom(webhooksParent, "testProject");
     }
 }
+

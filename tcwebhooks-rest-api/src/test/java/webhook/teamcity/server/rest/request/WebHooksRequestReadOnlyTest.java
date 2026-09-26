@@ -8,7 +8,7 @@ import javax.ws.rs.core.Response.Status;
 
 import org.junit.Test;
 
-public class WebHooksRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class WebHooksRequestReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testProjectWebHooksEndpointRespondsJson() {
@@ -30,3 +30,4 @@ public class WebHooksRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
         assertFalse(body.isEmpty());
     }
 }
+

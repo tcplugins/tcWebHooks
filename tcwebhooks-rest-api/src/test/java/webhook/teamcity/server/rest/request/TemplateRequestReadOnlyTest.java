@@ -36,7 +36,7 @@ import webhook.teamcity.settings.entity.WebHookTemplateEntity.WebHookTemplateSta
 import webhook.teamcity.settings.entity.WebHookTemplateJaxHelper;
 import webhook.teamcity.settings.entity.WebHookTemplates;
 
-public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class TemplateRequestReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testTemplatesEndpointRespondsJson() {
@@ -338,3 +338,4 @@ public class TemplateRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwa
         return flowdock;
     }
 }
+

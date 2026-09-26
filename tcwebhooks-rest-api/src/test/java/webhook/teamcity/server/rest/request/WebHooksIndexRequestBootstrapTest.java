@@ -10,12 +10,11 @@ import javax.ws.rs.core.Response.Status;
 
 import org.junit.Test;
 
-public class WebHooksIndexRequestJersey2BootstrapTest extends WebHookAbstractSpringAwareJersey2Test {
+public class WebHooksIndexRequestBootstrapTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testJersey2ContainerBootstraps() {
-        // Phase-1 smoke check: prove Jersey2 + HK2 container starts.
-        // Endpoint-level custom @Context wiring is validated in later phases.
+        // Smoke check: prove Jersey + HK2 container starts.
         Response response = target("/phase1-bootstrap-health").request(MediaType.APPLICATION_JSON_TYPE).get();
         assertHttpStatus(Status.NOT_FOUND, response);
     }
@@ -60,3 +59,4 @@ public class WebHooksIndexRequestJersey2BootstrapTest extends WebHookAbstractSpr
         assertTrue(responseBody.contains("test-rest-version"));
     }
 }
+

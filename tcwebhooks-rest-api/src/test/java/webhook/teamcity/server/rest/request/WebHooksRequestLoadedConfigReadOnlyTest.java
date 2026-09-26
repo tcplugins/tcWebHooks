@@ -24,7 +24,7 @@ import webhook.teamcity.server.rest.model.webhook.ProjectWebhooks;
 import webhook.testframework.WebHookMockingFramework;
 import webhook.testframework.WebHookMockingFrameworkImpl;
 
-public class WebHooksRequestJersey2LoadedConfigReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class WebHooksRequestLoadedConfigReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testProjectWebHooksEndpointWithLoadedConfigResponds() throws JAXBException, IOException, JDOMException {
@@ -51,3 +51,4 @@ public class WebHooksRequestJersey2LoadedConfigReadOnlyTest extends WebHookAbstr
         assertEquals(1, (int) projectWebhooks.getCount());
     }
 }
+

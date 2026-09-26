@@ -11,7 +11,7 @@ import org.junit.Test;
 
 import webhook.teamcity.server.rest.model.mainconfig.Webhooks;
 
-public class WebHooksConfigRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class WebHooksConfigRequestReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testServerConfigEndpointRespondsJson() {
@@ -34,3 +34,4 @@ public class WebHooksConfigRequestJersey2ReadOnlyTest extends WebHookAbstractSpr
         assertNotNull(webhooks);
     }
 }
+

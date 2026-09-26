@@ -50,13 +50,13 @@ import webhook.teamcity.test.springmock.MockProjectManager;
 import webhook.teamcity.testing.WebHookUserRequestedExecutor;
 
 /**
- * Jersey2 binder that prefers direct HK2/Spring wiring over legacy Jersey1 provider classes.
+ * Test binder that prefers direct HK2/Spring wiring over legacy Jersey1 provider classes.
  */
-public class WebHookJersey2TestBinder extends AbstractBinder {
+public class WebHookTestBinder extends AbstractBinder {
 
     private final WebApplicationContext springContext;
 
-    public WebHookJersey2TestBinder(WebApplicationContext springContext) {
+    public WebHookTestBinder(WebApplicationContext springContext) {
         this.springContext = springContext;
     }
 

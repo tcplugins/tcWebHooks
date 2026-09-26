@@ -23,7 +23,7 @@ import webhook.teamcity.testing.WebHookUserRequestedExecutor;
 import webhook.teamcity.testing.model.WebHookRenderResult;
 import webhook.teamcity.testing.model.WebHookTemplateExecutionRequest;
 
-public class TemplateTestRequestJersey2Test extends WebHookAbstractSpringAwareJersey2Test {
+public class TemplateTestRequestTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testExecuteTemplateRequestRejectsInvalidPayload() {
@@ -284,3 +284,4 @@ public class TemplateTestRequestJersey2Test extends WebHookAbstractSpringAwareJe
                 "buildStarted");
     }
 }
+

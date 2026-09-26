@@ -11,7 +11,7 @@ import org.junit.Test;
 
 import webhook.teamcity.statistics.StatisticsReport;
 
-public class StatisticsRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class StatisticsRequestReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testStatisticsEndpointRespondsJson() {
@@ -35,3 +35,4 @@ public class StatisticsRequestJersey2ReadOnlyTest extends WebHookAbstractSpringA
         assertNotNull(report);
     }
 }
+

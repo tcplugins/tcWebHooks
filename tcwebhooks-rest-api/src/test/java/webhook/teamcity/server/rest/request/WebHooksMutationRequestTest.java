@@ -30,7 +30,7 @@ import webhook.teamcity.server.rest.model.webhook.ProjectWebhook;
 import webhook.testframework.WebHookMockingFramework;
 import webhook.testframework.WebHookMockingFrameworkImpl;
 
-public class WebHooksMutationRequestJersey2Test extends WebHookAbstractSpringAwareJersey2Test {
+public class WebHooksMutationRequestTest extends WebHookAbstractSpringAwareJerseyTest {
 
     private static final String PROJECT_EXTERNAL_ID = "TestProject";
 
@@ -251,3 +251,4 @@ public class WebHooksMutationRequestJersey2Test extends WebHookAbstractSpringAwa
         projectSettingsManager.readFrom(webhooksParent, PROJECT_EXTERNAL_ID);
     }
 }
+

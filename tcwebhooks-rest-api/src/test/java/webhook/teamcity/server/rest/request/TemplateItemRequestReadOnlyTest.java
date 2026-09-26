@@ -21,7 +21,7 @@ import webhook.teamcity.payload.template.ElasticSearchXmlWebHookTemplate;
 import webhook.teamcity.server.rest.model.template.Template;
 import webhook.teamcity.settings.entity.WebHookTemplateJaxHelper;
 
-public class TemplateItemRequestJersey2ReadOnlyTest extends WebHookAbstractSpringAwareJersey2Test {
+public class TemplateItemRequestReadOnlyTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testTemplateItemContentEndpointResponds() throws Exception {
@@ -238,3 +238,4 @@ public class TemplateItemRequestJersey2ReadOnlyTest extends WebHookAbstractSprin
     return elastic;
     }
 }
+

@@ -24,7 +24,7 @@ import webhook.teamcity.payload.template.SlackComCompactXmlWebHookTemplate;
 import webhook.teamcity.server.rest.model.template.Template;
 import webhook.teamcity.settings.entity.WebHookTemplateJaxHelper;
 
-public class TemplateItemMutationRequestJersey2Test extends WebHookAbstractSpringAwareJersey2Test {
+public class TemplateItemMutationRequestTest extends WebHookAbstractSpringAwareJerseyTest {
 
     @Test
     public void testUpdateTemplateItemBuildStateToggleUsingSlackCompactTemplate() {
@@ -409,3 +409,4 @@ public class TemplateItemMutationRequestJersey2Test extends WebHookAbstractSprin
                 }
         }
 }
+
