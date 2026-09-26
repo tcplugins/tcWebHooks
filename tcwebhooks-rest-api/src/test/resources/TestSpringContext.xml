@@ -9,7 +9,6 @@
                http://www.springframework.org/schema/context/spring-context-3.0.xsd"
        default-autowire="constructor">
 
-	<context:component-scan base-package="jetbrains.buildServer.server.rest"/>
 	<context:component-scan base-package="webhook.teamcity.test.jerseyprovider"/>
 	
 <!--  	<bean id="securityContext" class="org.mockito.Mockito" factory-method="mock">
@@ -17,7 +16,9 @@
 	</bean> -->
 	
 	<bean id="securityContext" class="webhook.teamcity.test.springmock.MockSecurityContext"/>
- 	<bean id="permissionChecker" class="jetbrains.buildServer.server.rest.data.PermissionChecker"/>
+	<bean id="permissionChecker" class="org.mockito.Mockito" factory-method="mock">
+		<constructor-arg value="jetbrains.buildServer.server.rest.data.PermissionChecker"/>
+	</bean>
  	<bean id="requestPathTransformInfo" class="jetbrains.buildServer.server.rest.RequestPathTransformInfo"/>
  	<bean id="beanFactory" class="jetbrains.buildServer.server.rest.util.BeanFactory"/>
  	<bean id="sBuildServer" class="webhook.teamcity.test.springmock.MockSBuildServer"/>
@@ -28,16 +29,17 @@
 	<bean id="restControllerExtensionInitializer" class="webhook.teamcity.server.rest.RESTControllerExtensionInitializer"/>
 
 	<bean id="mainConfigManager" class="webhook.teamcity.server.rest.util.mainconfig.MainConfigManager"/>
-	<bean id="mainConfigManagerProvider" class="webhook.teamcity.server.rest.jersey.MainConfigManagerProvider"/>
+	<bean id="mainConfigManagerProvider" class="webhook.teamcity.test.jerseyprovider.MainConfigBuilderTestContextProvider"/>
 	<bean id="dataProvider" class="webhook.teamcity.server.rest.data.DataProvider"/>
-	<bean id="dataProviderProvider" class="webhook.teamcity.server.rest.jersey.TemplateDataProviderProvider"/>
+	<bean id="dataProviderProvider" class="webhook.teamcity.test.jerseyprovider.TemplateDataProviderTestContextProvider"/>
 	<bean id="templateFinder" class="webhook.teamcity.server.rest.data.TemplateFinder"/>
 	<!--bean id="webHookManager" class="webhook.teamcity.server.rest.util.webhook.WebHookManager"/-->
 	<bean id="webHookManager" class="webhook.teamcity.server.rest.data.WebHookManager"/>
 	<bean id="webHookParameterFinder" class="webhook.teamcity.server.rest.data.WebHookParameterFinder"/>
-	<bean id="beanContextProvider" class="webhook.teamcity.server.rest.jersey.WebHookBeanContextProvider"/>
+	<bean id="beanContextProvider" class="webhook.teamcity.test.jerseyprovider.MockingBeanContextProvider"/>
 	<bean id="webHookSettingsManagerProvider" class="webhook.teamcity.server.rest.jersey.WebHookSettingsManagerProvider"/>
 	<bean id="webHookUserRequestedExecutorProvider" class="webhook.teamcity.test.jerseyprovider.MockingWebHookUserRequestedExecutorProvider"/>
+	<bean id="webHookUserRequestedExecutor" factory-bean="webHookUserRequestedExecutorProvider" factory-method="getValue"/>
 	<!--bean id="templateManagerProvider" class="webhook.teamcity.server.rest.jersey.TemplateManagerProvider"/-->
 	
 	<bean id="webHookContentBuilder"

@@ -31,6 +31,7 @@ import webhook.teamcity.server.rest.data.TemplateFinder;
 import webhook.teamcity.server.rest.data.WebHookManager;
 import webhook.teamcity.server.rest.data.WebHookParameterFinder;
 import webhook.teamcity.server.rest.request.Constants;
+import webhook.teamcity.testing.WebHookUserRequestedExecutor;
 import webhook.teamcity.test.springmock.MockProjectManager;
 
 @Provider
@@ -42,6 +43,7 @@ public class TemplateDataProviderTestContextProvider implements InjectableProvid
   private TemplateFinder templateFinder;
   private WebHookPayloadManager payloadManager;
   @Context WebHookTemplateManager templateManager;
+	private WebHookUserRequestedExecutor webHookUserRequestedExecutor;
   private WebHookManager webHookManager;
   private WebHookParameterFinder webHookParameterFinder;
   private final ProjectIdResolver projectIdResolver;
@@ -78,12 +80,14 @@ public class TemplateDataProviderTestContextProvider implements InjectableProvid
 		  return dataProvider;
 	  }
 	  payloadManager = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookPayloadManager.class);
+	  templateManager = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookTemplateManager.class);
 	  templateFinder = ContextLoader.getCurrentWebApplicationContext().getBean(TemplateFinder.class);
 	  webHookManager = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookManager.class);
 	  webHookParameterFinder = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookParameterFinder.class);
+	  webHookUserRequestedExecutor = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookUserRequestedExecutor.class);
 	  //projectIdResolver = ContextLoader.getCurrentWebApplicationContext().getBean(ProjectIdResolver.class);
 	  
-	  dataProvider = new TemplateDataProvider(sBuildServer, new TestUrlHolder(), permissionChecker, payloadManager, templateManager, null, templateFinder, projectManager, webHookManager, projectIdResolver, securityContext);
+	  dataProvider = new TemplateDataProvider(sBuildServer, new TestUrlHolder(), permissionChecker, payloadManager, templateManager, webHookUserRequestedExecutor, templateFinder, projectManager, webHookManager, projectIdResolver, securityContext);
 	  return dataProvider;
   }
   

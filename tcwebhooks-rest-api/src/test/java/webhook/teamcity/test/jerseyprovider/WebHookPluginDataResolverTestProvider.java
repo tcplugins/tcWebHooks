@@ -15,6 +15,8 @@ import com.sun.jersey.spi.inject.InjectableProvider;
 
 import webhook.teamcity.WebHookPluginDataResolver;
 
+import static org.mockito.Mockito.when;
+
 @Provider
 public class WebHookPluginDataResolverTestProvider implements InjectableProvider<Context, Type>, Injectable<WebHookPluginDataResolver> {
   public ComponentScope getScope() {
@@ -29,7 +31,9 @@ public class WebHookPluginDataResolverTestProvider implements InjectableProvider
   }
 
   public WebHookPluginDataResolver getValue() {
-	  WebHookPluginDataResolver webHookPluginDataResolver = Mockito.mock(WebHookPluginDataResolver.class);
+    WebHookPluginDataResolver webHookPluginDataResolver = Mockito.mock(WebHookPluginDataResolver.class);
+    when(webHookPluginDataResolver.getWebHooksCoreVersion()).thenReturn("test-core-version");
+    when(webHookPluginDataResolver.getWebHooksRestApiVersion()).thenReturn("test-rest-version");
     return webHookPluginDataResolver;
   }
  

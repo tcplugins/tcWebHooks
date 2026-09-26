@@ -31,6 +31,8 @@ import webhook.teamcity.server.rest.data.WebHookManager;
 import webhook.teamcity.server.rest.data.WebHookParameterDataProvider;
 import webhook.teamcity.server.rest.data.WebHookParameterFinder;
 import webhook.teamcity.server.rest.request.Constants;
+import webhook.teamcity.settings.project.WebHookParameterStore;
+import webhook.teamcity.settings.project.WebHookParameterStoreFactory;
 
 @Provider
 public class WebHookParameterDataProviderTestContextProvider implements InjectableProvider<Context, Type>, Injectable<WebHookParameterDataProvider> {
@@ -43,6 +45,7 @@ public class WebHookParameterDataProviderTestContextProvider implements Injectab
   @Context WebHookTemplateManager templateManager;
   private WebHookManager webHookManager;
   private WebHookParameterFinder webHookParameterFinder;
+	private WebHookParameterStore webHookParameterStore;
   private final ProjectIdResolver projectIdResolver;
   private final SecurityContextEx securityContext;
   private final AuthorityHolder authorityHolder;
@@ -78,10 +81,11 @@ public class WebHookParameterDataProviderTestContextProvider implements Injectab
 	  templateFinder = ContextLoader.getCurrentWebApplicationContext().getBean(TemplateFinder.class);
 	  webHookManager = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookManager.class);
 	  webHookParameterFinder = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookParameterFinder.class);
+	  webHookParameterStore = ContextLoader.getCurrentWebApplicationContext().getBean(WebHookParameterStoreFactory.class).getWebHookParameterStore();
 	  projectManager = ContextLoader.getCurrentWebApplicationContext().getBean(ProjectManager.class);
 	  //projectIdResolver = ContextLoader.getCurrentWebApplicationContext().getBean(ProjectIdResolver.class);
 	  
-	  dataProvider = new WebHookParameterDataProvider(sBuildServer, new TestUrlHolder(), permissionChecker, projectManager, projectIdResolver, securityContext, webHookParameterFinder, null);
+	  dataProvider = new WebHookParameterDataProvider(sBuildServer, new TestUrlHolder(), permissionChecker, projectManager, projectIdResolver, securityContext, webHookParameterFinder, webHookParameterStore);
 	  return dataProvider;
   }
   

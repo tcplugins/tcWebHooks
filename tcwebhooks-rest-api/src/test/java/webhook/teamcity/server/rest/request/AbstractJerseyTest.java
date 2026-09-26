@@ -45,7 +45,7 @@ public abstract class AbstractJerseyTest extends AbstractSpringAwareJerseyTest {
     protected static final String CONTEXT_PATH = "testing";
 
     /** The package containing the Jersey Resources (or semicolon-separated packages). */
-    protected static final String REST_SERVICES_PACKAGE = "webhook.teamcity.test.jerseyprovider:webhook.teamcity.server.rest.request:webhook.teamcity.server.rest.model:webhook.teamcity.settings";
+    protected static final String REST_SERVICES_PACKAGE = "webhook.teamcity.test.jerseyprovider:webhook.teamcity.server.rest.request";
 
     private static int port;
 
@@ -59,7 +59,7 @@ public abstract class AbstractJerseyTest extends AbstractSpringAwareJerseyTest {
     }
     
 	public AbstractJerseyTest() {
-		super(new WebAppDescriptor.Builder("webhook.teamcity.test.jerseyprovider",  "webhook.teamcity.server.rest.request", "webhook.teamcity.server.rest.model", "webhook.teamcity.settings")
+		super(new WebAppDescriptor.Builder("webhook.teamcity.test.jerseyprovider",  "webhook.teamcity.server.rest.request")
         .contextPath(CONTEXT_PATH)
         .contextParam("contextConfigLocation", "classpath:/TestSpringContext.xml")
         .contextListenerClass(ContextLoaderListener.class)
