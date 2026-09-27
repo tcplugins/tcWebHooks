@@ -153,14 +153,14 @@ if (specUrl == null) {
     }
 
     .tree-folder::before {
-      content: "▸";
+      content: "\25B8";
       color: #94a3b8;
       font-size: 11px;
       transform: translateY(-1px);
     }
 
     details[open] > .tree-folder::before {
-      content: "▾";
+      content: "\25BE";
     }
 
     .tree-segment {
