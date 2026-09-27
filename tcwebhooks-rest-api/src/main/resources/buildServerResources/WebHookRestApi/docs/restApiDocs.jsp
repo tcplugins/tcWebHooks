@@ -567,6 +567,88 @@ if (specUrl == null) {
       return spec.definitions || (spec.components && spec.components.schemas) || {};
     }
 
+    function collectSchemaRefsFromSchema(schema, refs) {
+      if (!schema || typeof schema !== "object") {
+        return;
+      }
+      if (schema.$ref) {
+        refs.add(refName(schema.$ref));
+      }
+      if (schema.items) {
+        collectSchemaRefsFromSchema(schema.items, refs);
+      }
+      if (schema.properties) {
+        Object.keys(schema.properties).forEach(key => {
+          collectSchemaRefsFromSchema(schema.properties[key], refs);
+        });
+      }
+      if (schema.additionalProperties && typeof schema.additionalProperties === "object") {
+        collectSchemaRefsFromSchema(schema.additionalProperties, refs);
+      }
+      if (schema.allOf) {
+        asArray(schema.allOf).forEach(s => collectSchemaRefsFromSchema(s, refs));
+      }
+      if (schema.oneOf) {
+        asArray(schema.oneOf).forEach(s => collectSchemaRefsFromSchema(s, refs));
+      }
+      if (schema.anyOf) {
+        asArray(schema.anyOf).forEach(s => collectSchemaRefsFromSchema(s, refs));
+      }
+    }
+
+    function collectReferencedModelNames(spec, endpoints) {
+      const refs = new Set();
+      endpoints.forEach(endpoint => {
+        const operation = endpoint.operation || {};
+        asArray(operation.parameters).forEach(param => {
+          if (param && param.schema) {
+            collectSchemaRefsFromSchema(param.schema, refs);
+          }
+          if (param && param.content) {
+            Object.keys(param.content).forEach(contentType => {
+              const media = param.content[contentType] || {};
+              collectSchemaRefsFromSchema(media.schema, refs);
+            });
+          }
+        });
+
+        Object.keys(operation.responses || {}).forEach(code => {
+          const response = operation.responses[code] || {};
+          if (response.schema) {
+            collectSchemaRefsFromSchema(response.schema, refs);
+          }
+          if (response.content) {
+            Object.keys(response.content).forEach(contentType => {
+              const media = response.content[contentType] || {};
+              collectSchemaRefsFromSchema(media.schema, refs);
+            });
+          }
+        });
+
+        if (operation.requestBody && operation.requestBody.content) {
+          Object.keys(operation.requestBody.content).forEach(contentType => {
+            const media = operation.requestBody.content[contentType] || {};
+            collectSchemaRefsFromSchema(media.schema, refs);
+          });
+        }
+      });
+      return Array.from(refs).sort((a, b) => a.localeCompare(b));
+    }
+
+    function getModelEntries(spec, endpoints) {
+      const defs = getSchemaMap(spec);
+      const defNames = Object.keys(defs);
+      if (defNames.length) {
+        return defNames.sort((a, b) => a.localeCompare(b)).map(name => ({ name: name, def: defs[name], resolved: true }));
+      }
+
+      return collectReferencedModelNames(spec, endpoints).map(name => ({
+        name: name,
+        def: defs[name] || null,
+        resolved: !!defs[name]
+      }));
+    }
+
     function resolveRefSchema(spec, schema) {
       if (!schema || !schema.$ref) {
         return null;
@@ -835,17 +917,17 @@ if (specUrl == null) {
       treeStatus.textContent = `${endpoints.length} endpoint operations`;
     }
 
-    function renderModels(spec) {
+    function renderModels(spec, endpoints) {
       const modelRoot = document.getElementById("modelRoot");
       const modelStatus = document.getElementById("modelStatus");
-      const defs = getSchemaMap(spec);
-      const names = Object.keys(defs).sort((a, b) => a.localeCompare(b));
+      const models = getModelEntries(spec, endpoints);
 
-      modelStatus.textContent = `${names.length} models`;
-      modelRoot.innerHTML = names.map(name => {
-        const def = defs[name] || {};
+      modelStatus.textContent = `${models.length} models`;
+      modelRoot.innerHTML = models.map(model => {
+        const def = model.def || {};
+        const name = model.name;
         const fieldCount = def.properties ? Object.keys(def.properties).length : 0;
-        const summary = def.description || `${fieldCount} fields`;
+        const summary = def.description || (model.resolved ? `${fieldCount} fields` : "Referenced model (schema not embedded)");
         return `<li>
           <a class="tree-link" href="#${modelAnchor(name)}" title="${escapeHtml(summary)}">
             <span class="tree-method" style="background:#334155;">MODEL</span>
@@ -858,16 +940,16 @@ if (specUrl == null) {
       }).join("");
     }
 
-    function renderModelsSection(spec) {
-      const defs = getSchemaMap(spec);
-      const names = Object.keys(defs).sort((a, b) => a.localeCompare(b));
-      if (!names.length) {
+    function renderModelsSection(spec, endpoints) {
+      const models = getModelEntries(spec, endpoints);
+      if (!models.length) {
         return "";
       }
 
-      const blocks = names.map(name => {
-        const def = defs[name] || {};
-        const description = def.description || "No description provided.";
+      const blocks = models.map(model => {
+        const def = model.def || {};
+        const name = model.name;
+        const description = def.description || (model.resolved ? "No description provided." : "Schema details were not embedded in this spec.");
         return `
           <article class="endpoint" id="${modelAnchor(name)}">
             <div class="endpoint-header">
@@ -875,7 +957,7 @@ if (specUrl == null) {
               <div class="path">${escapeHtml(name)}</div>
             </div>
             <div class="description">${escapeHtml(description)}</div>
-            ${renderSchemaFieldsTable(spec, { $ref: `#/definitions/${name}` })}
+            ${model.resolved ? renderSchemaFieldsTable(spec, { $ref: `#/definitions/${name}` }) : ""}
           </article>`;
       }).join("");
 
@@ -1048,10 +1130,10 @@ if (specUrl == null) {
 
       content.innerHTML = `<section class="method-group"><h3>Endpoints</h3>${endpoints
         .map(ep => createEndpointCard(spec, ep.path, ep.method, ep.operation))
-        .join("")}</section>${renderModelsSection(spec)}`;
+        .join("")}</section>${renderModelsSection(spec, endpoints)}`;
 
       renderEndpointTree(spec, endpoints);
-      renderModels(spec);
+      renderModels(spec, endpoints);
       syncHashHighlight();
     }
 
