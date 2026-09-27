@@ -147,6 +147,27 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>exec-maven-plugin</artifactId>
+				<version>3.5.0</version>
+				<executions>
+					<execution>
+						<id>generate-rest-docs</id>
+						<phase>process-test-classes</phase>
+						<goals>
+							<goal>java</goal>
+						</goals>
+						<configuration>
+							<mainClass>webhook.teamcity.server.rest.docs.OpenApiDocGenerator</mainClass>
+							<classpathScope>test</classpathScope>
+							<arguments>
+								<argument>${project.build.outputDirectory}/buildServerResources/WebHookRestApi/docs/swagger.json</argument>
+							</arguments>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 
 
 		</plugins>
@@ -353,6 +374,13 @@
 		</dependency>
 
 		<dependency>
+			<groupId>io.swagger</groupId>
+			<artifactId>swagger-jaxrs</artifactId>
+			<version>1.6.14</version>
+			<scope>test</scope>
+		</dependency>
+
+		<dependency>
 			<groupId>org.glassfish.jersey.containers</groupId>
 			<artifactId>jersey-container-servlet</artifactId>
 			<version>2.41</version>
@@ -366,4 +394,5 @@
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
+
 </project>
