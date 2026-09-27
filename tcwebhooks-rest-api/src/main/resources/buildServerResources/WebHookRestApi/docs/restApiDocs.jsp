@@ -126,20 +126,30 @@ if (specUrl == null) {
     }
 
     .tree-root ul {
-      margin-left: 14px;
+      margin-left: 8px;
       border-left: 1px dashed #d0dae8;
-      padding-left: 10px;
+      padding-left: 6px;
+    }
+
+    .tree-root details {
+      margin: 0;
+      padding: 0;
     }
 
     .tree-folder {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-size: 12px;
       color: #475569;
       cursor: pointer;
       user-select: none;
-      padding: 4px 0;
+      padding: 3px 0;
+      list-style: none;
+    }
+
+    .tree-folder::-webkit-details-marker {
+      display: none;
     }
 
     .tree-folder::before {
@@ -161,7 +171,7 @@ if (specUrl == null) {
     .tree-endpoints {
       display: grid;
       gap: 4px;
-      margin: 4px 0 6px;
+      margin: 2px 0 4px;
     }
 
     .tree-link {
@@ -172,7 +182,7 @@ if (specUrl == null) {
       text-decoration: none;
       border: 1px solid transparent;
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 5px 6px;
       font-size: 12px;
       line-height: 1.3;
       color: #1e293b;
