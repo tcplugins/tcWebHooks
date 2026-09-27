@@ -126,9 +126,9 @@ if (specUrl == null) {
     }
 
     .tree-root ul {
-      margin-left: 8px;
+      margin-left: 6px;
       border-left: 1px dashed #d0dae8;
-      padding-left: 6px;
+      padding-left: 4px;
     }
 
     .tree-root details {
@@ -170,22 +170,33 @@ if (specUrl == null) {
 
     .tree-endpoints {
       display: grid;
-      gap: 4px;
-      margin: 2px 0 4px;
+      gap: 3px;
+      margin: 1px 0 3px;
     }
 
     .tree-link {
       display: grid;
       grid-template-columns: auto 1fr;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       text-decoration: none;
       border: 1px solid transparent;
       border-radius: 8px;
-      padding: 5px 6px;
+      padding: 4px 5px;
       font-size: 12px;
       line-height: 1.3;
       color: #1e293b;
+    }
+
+    .tree-base {
+      margin: 3px 0 6px;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #f8fafc;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      color: #334155;
     }
 
     .tree-text {
@@ -552,13 +563,17 @@ if (specUrl == null) {
       return parts[parts.length - 1] || ref;
     }
 
+    function getSchemaMap(spec) {
+      return spec.definitions || (spec.components && spec.components.schemas) || {};
+    }
+
     function resolveRefSchema(spec, schema) {
       if (!schema || !schema.$ref) {
         return null;
       }
-      return spec.definitions && spec.definitions[refName(schema.$ref)]
-        ? spec.definitions[refName(schema.$ref)]
-        : null;
+      const schemas = getSchemaMap(spec);
+      const name = refName(schema.$ref);
+      return schemas && schemas[name] ? schemas[name] : null;
     }
 
     function schemaLabel(schema) {
@@ -735,10 +750,26 @@ if (specUrl == null) {
         </table>`;
     }
 
-    function buildEndpointTree(endpoints) {
+    function stripBasePath(path, basePath) {
+      const p = path || "/";
+      const base = basePath || "";
+      if (!base || base === "/") {
+        return p;
+      }
+      if (p === base) {
+        return "/";
+      }
+      if (p.indexOf(base + "/") === 0) {
+        return p.substring(base.length) || "/";
+      }
+      return p;
+    }
+
+    function buildEndpointTree(endpoints, basePath) {
       const root = { children: new Map(), endpoints: [] };
       endpoints.forEach(endpoint => {
-        const parts = endpoint.path.split("/").filter(Boolean);
+        endpoint.treePath = stripBasePath(endpoint.path, basePath);
+        const parts = endpoint.treePath.split("/").filter(Boolean);
         if (!parts.length) {
           root.endpoints.push(endpoint);
           return;
@@ -759,11 +790,12 @@ if (specUrl == null) {
     function treeEndpointLink(endpoint) {
       const target = slug(endpoint.method + " " + endpoint.path);
       const summary = endpoint.operation.summary || endpoint.operation.description || "";
+      const displayPath = endpoint.treePath || endpoint.path || "/";
       return `
         <a class="tree-link" href="#${target}" title="${escapeHtml(endpoint.operation.summary || endpoint.path)}">
           <span class="tree-method ${endpoint.method}">${endpoint.method}</span>
           <span class="tree-text">
-            <span class="tree-path">${escapeHtml(endpoint.path)}</span>
+            <span class="tree-path">${escapeHtml(displayPath)}</span>
             <span class="tree-summary">${escapeHtml(summary)}</span>
           </span>
         </a>`;
@@ -792,18 +824,21 @@ if (specUrl == null) {
         ${childrenHtml ? `<ul>${childrenHtml}</ul>` : ""}`;
     }
 
-    function renderEndpointTree(endpoints) {
+    function renderEndpointTree(spec, endpoints) {
       const treeRoot = document.getElementById("treeRoot");
       const treeStatus = document.getElementById("treeStatus");
-      const tree = buildEndpointTree(endpoints);
-      treeRoot.innerHTML = renderTreeNode(tree);
+      const tree = buildEndpointTree(endpoints, spec.basePath || "");
+      const baseLine = spec.basePath
+        ? `<li><div class="tree-base">${escapeHtml(spec.basePath)}</div></li>`
+        : "";
+      treeRoot.innerHTML = `${baseLine}${renderTreeNode(tree)}`;
       treeStatus.textContent = `${endpoints.length} endpoint operations`;
     }
 
     function renderModels(spec) {
       const modelRoot = document.getElementById("modelRoot");
       const modelStatus = document.getElementById("modelStatus");
-      const defs = spec.definitions || {};
+      const defs = getSchemaMap(spec);
       const names = Object.keys(defs).sort((a, b) => a.localeCompare(b));
 
       modelStatus.textContent = `${names.length} models`;
@@ -824,7 +859,7 @@ if (specUrl == null) {
     }
 
     function renderModelsSection(spec) {
-      const defs = spec.definitions || {};
+      const defs = getSchemaMap(spec);
       const names = Object.keys(defs).sort((a, b) => a.localeCompare(b));
       if (!names.length) {
         return "";
@@ -1015,7 +1050,7 @@ if (specUrl == null) {
         .map(ep => createEndpointCard(spec, ep.path, ep.method, ep.operation))
         .join("")}</section>${renderModelsSection(spec)}`;
 
-      renderEndpointTree(endpoints);
+      renderEndpointTree(spec, endpoints);
       renderModels(spec);
       syncHashHighlight();
     }
