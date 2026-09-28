@@ -555,6 +555,39 @@ if (specUrl == null) {
       return escapeHtml(JSON.stringify(value, null, 2));
     }
 
+    function isLikelyMethodName(value) {
+      return typeof value === "string" && /^[a-z][A-Za-z0-9]*$/.test(value);
+    }
+
+    function humanizeIdentifier(value) {
+      if (!value) {
+        return "";
+      }
+      return String(value)
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^./, c => c.toUpperCase());
+    }
+
+    function readableOperationSummary(method, path, operation) {
+      const summary = operation && operation.summary ? String(operation.summary).trim() : "";
+      if (summary) {
+        return isLikelyMethodName(summary) ? humanizeIdentifier(summary) : summary;
+      }
+      return `${method} ${path}`;
+    }
+
+    function readableOperationDescription(method, path, operation) {
+      const description = operation && operation.description ? String(operation.description).trim() : "";
+      if (description) {
+        return description;
+      }
+      const summary = readableOperationSummary(method, path, operation);
+      return `${summary} for ${path}.`; 
+    }
+
     function refName(ref) {
       if (!ref) {
         return "";
@@ -714,6 +747,57 @@ if (specUrl == null) {
       if (!def || !def.properties) {
         return "";
       }
+
+      function inferExampleValue(name, prop) {
+        if (!prop) {
+          return "";
+        }
+        if (prop.example !== undefined) {
+          return typeof prop.example === "string" ? prop.example : JSON.stringify(prop.example);
+        }
+        if (Array.isArray(prop.enum) && prop.enum.length) {
+          return String(prop.enum[0]);
+        }
+        if (prop.$ref) {
+          return "{...}";
+        }
+        if (prop.type === "array") {
+          if (prop.items && prop.items.$ref) {
+            return "[{...}]";
+          }
+          if (prop.items && prop.items.type) {
+            const itemType = prop.items.type;
+            if (itemType === "string") {
+              return "[\"value\"]";
+            }
+            if (itemType === "integer") {
+              return "[123]";
+            }
+            if (itemType === "number") {
+              return "[12.34]";
+            }
+            if (itemType === "boolean") {
+              return "[true]";
+            }
+          }
+          return "[]";
+        }
+
+        const n = String(name || "").toLowerCase();
+        if (prop.type === "string") {
+          if (n.indexOf("url") >= 0 || n.indexOf("href") >= 0) return "https://example.local/path";
+          if (n.indexOf("id") >= 0) return "example-id";
+          if (n.indexOf("name") >= 0) return "Example Name";
+          if (n.indexOf("date") >= 0 || n.indexOf("time") >= 0) return "2026-01-01T12:00:00Z";
+          return "value";
+        }
+        if (prop.type === "integer") return "123";
+        if (prop.type === "number") return "12.34";
+        if (prop.type === "boolean") return "true";
+        if (prop.type === "object") return "{...}";
+        return "";
+      }
+
       const required = new Set(asArray(def.required));
       const rows = Object.entries(def.properties).map(([name, prop]) => {
         const typeHtml = prop.$ref
@@ -722,16 +806,15 @@ if (specUrl == null) {
             ? `array&lt;<a class="schema-link" href="#${modelAnchor(refName(prop.items.$ref))}">${escapeHtml(refName(prop.items.$ref))}</a>&gt;`
             : escapeHtml(prop.type === "array" && prop.items ? `array<${prop.items.type || "object"}>` : (prop.type || "object"));
 
-        const example = prop.example !== undefined
-          ? (typeof prop.example === "string" ? prop.example : JSON.stringify(prop.example))
-          : "";
+        const example = inferExampleValue(name, prop);
+        const description = prop.description || "No field description in generated spec.";
 
         return `
           <tr>
             <td><strong>${escapeHtml(name)}</strong></td>
             <td><code>${typeHtml}</code></td>
             <td>${required.has(name) ? "required" : "optional"}</td>
-            <td>${escapeHtml(prop.description || "")}</td>
+            <td>${escapeHtml(description)}</td>
             <td>${escapeHtml(example)}</td>
           </tr>`;
       }).join("");
@@ -871,7 +954,7 @@ if (specUrl == null) {
 
     function treeEndpointLink(endpoint) {
       const target = slug(endpoint.method + " " + endpoint.path);
-      const summary = endpoint.operation.summary || endpoint.operation.description || "";
+      const summary = readableOperationSummary(endpoint.method, endpoint.path, endpoint.operation);
       const displayPath = endpoint.treePath || endpoint.path || "/";
       return `
         <a class="tree-link" href="#${target}" title="${escapeHtml(endpoint.operation.summary || endpoint.path)}">
@@ -927,7 +1010,7 @@ if (specUrl == null) {
         const def = model.def || {};
         const name = model.name;
         const fieldCount = def.properties ? Object.keys(def.properties).length : 0;
-        const summary = def.description || (model.resolved ? `${fieldCount} fields` : "Referenced model (schema not embedded)");
+        const summary = def.description || (model.resolved ? `Auto-generated model with ${fieldCount} fields` : "Referenced model (schema not embedded)");
         return `<li>
           <a class="tree-link" href="#${modelAnchor(name)}" title="${escapeHtml(summary)}">
             <span class="tree-method" style="background:#334155;">MODEL</span>
@@ -949,7 +1032,10 @@ if (specUrl == null) {
       const blocks = models.map(model => {
         const def = model.def || {};
         const name = model.name;
-        const description = def.description || (model.resolved ? "No description provided." : "Schema details were not embedded in this spec.");
+        const fieldCount = def.properties ? Object.keys(def.properties).length : 0;
+        const description = def.description || (model.resolved
+          ? `Auto-generated schema for ${name} with ${fieldCount} fields. Source annotations did not provide a richer description.`
+          : "Schema details were not embedded in this spec.");
         return `
           <article class="endpoint" id="${modelAnchor(name)}">
             <div class="endpoint-header">
@@ -1058,6 +1144,8 @@ if (specUrl == null) {
       const primaryResponse = (operation.responses || {})[primaryResponseCode] || {};
       const primaryResponseExample = responseExample(spec, primaryResponse);
       const fullPath = buildOperationPath(spec, path);
+      const summary = readableOperationSummary(method, path, operation);
+      const description = readableOperationDescription(method, path, operation);
 
       return `
         <article class="endpoint" id="${id}">
@@ -1065,8 +1153,8 @@ if (specUrl == null) {
             <span class="chip ${method}">${method}</span>
             <div class="path">${path}</div>
           </div>
-          <div class="summary">${operation.summary || "Untitled operation"}</div>
-          <div class="description">${operation.description || "No description provided."}</div>
+          <div class="summary">${escapeHtml(summary)}</div>
+          <div class="description">${escapeHtml(description)}</div>
           ${renderNarrative(operation)}
           <div class="meta-row">
             <div class="meta-block">Responses: ${responses.map(code => `<code>${code}</code>`).join(" ") || "none"}</div>

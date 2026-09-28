@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.swagger.converter.ModelConverters;
+import io.swagger.annotations.ApiOperation;
 import io.swagger.jaxrs.Reader;
 import io.swagger.models.Model;
 import io.swagger.models.Operation;
@@ -125,7 +126,15 @@ public final class OpenApiDocGenerator {
                 io.swagger.models.Path pathModel = builtPaths.containsKey(fullPath) ? builtPaths.get(fullPath) : new io.swagger.models.Path();
                 Operation operation = new Operation();
                 operation.setOperationId(resource.getSimpleName() + "_" + method.getName());
-                operation.setSummary(method.getName());
+                ApiOperation apiOperation = method.getAnnotation(ApiOperation.class);
+                if (apiOperation != null && apiOperation.value() != null && !apiOperation.value().trim().isEmpty()) {
+                    operation.setSummary(apiOperation.value().trim());
+                } else {
+                    operation.setSummary(method.getName());
+                }
+                if (apiOperation != null && apiOperation.notes() != null && !apiOperation.notes().trim().isEmpty()) {
+                    operation.setDescription(apiOperation.notes().trim());
+                }
                 operation.setConsumes(mergeMediaTypes(classConsumes, mediaTypes(method.getAnnotation(Consumes.class))));
                 operation.setProduces(mergeMediaTypes(classProduces, mediaTypes(method.getAnnotation(Produces.class))));
                 operation.addTag(resource.getSimpleName().replace("Request", ""));
