@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.util.Collection;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,14 +16,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.swagger.converter.ModelConverters;
 import io.swagger.jaxrs.Reader;
+import io.swagger.models.Model;
 import io.swagger.models.Operation;
+import io.swagger.models.RefModel;
 import io.swagger.models.Response;
 import io.swagger.models.Info;
 import io.swagger.models.Swagger;
+import io.swagger.models.parameters.BodyParameter;
 import io.swagger.models.parameters.PathParameter;
 import io.swagger.models.parameters.QueryParameter;
 import io.swagger.models.parameters.SerializableParameter;
+import io.swagger.models.properties.RefProperty;
 import io.swagger.util.Json;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
@@ -98,6 +104,7 @@ public final class OpenApiDocGenerator {
         swagger.setBasePath(seed.getBasePath());
 
         Map<String, io.swagger.models.Path> builtPaths = new LinkedHashMap<>();
+        Map<String, Model> definitions = new LinkedHashMap<>();
         for (Class<?> resource : resources) {
             javax.ws.rs.Path classPathAnnotation = resource.getAnnotation(javax.ws.rs.Path.class);
             String classPath = classPathAnnotation == null ? "" : classPathAnnotation.value();
@@ -122,8 +129,17 @@ public final class OpenApiDocGenerator {
                 operation.setConsumes(mergeMediaTypes(classConsumes, mediaTypes(method.getAnnotation(Consumes.class))));
                 operation.setProduces(mergeMediaTypes(classProduces, mediaTypes(method.getAnnotation(Produces.class))));
                 operation.addTag(resource.getSimpleName().replace("Request", ""));
-                operation.setParameters(extractParameters(method, fullPath));
-                operation.response(200, new Response().description("OK"));
+                operation.setParameters(extractParameters(method, fullPath, definitions));
+
+                Response okResponse = new Response().description("OK");
+                Class<?> returnType = method.getReturnType();
+                if (!isResponseType(returnType) && !isSimpleType(returnType) && returnType != Void.TYPE && returnType != Void.class) {
+                    String responseModelName = addModelAndDependencies(returnType, definitions);
+                    if (responseModelName != null) {
+                        okResponse.setSchema(new RefProperty(responseModelName));
+                    }
+                }
+                operation.response(200, okResponse);
 
                 if ("GET".equals(httpMethod)) {
                     pathModel.setGet(operation);
@@ -148,11 +164,15 @@ public final class OpenApiDocGenerator {
         for (Map.Entry<String, io.swagger.models.Path> entry : builtPaths.entrySet()) {
             swagger.path(entry.getKey(), entry.getValue());
         }
+        if (!definitions.isEmpty()) {
+            swagger.setDefinitions(definitions);
+        }
         return swagger;
     }
 
-    private static List<io.swagger.models.parameters.Parameter> extractParameters(Method method, String fullPath) {
+    private static List<io.swagger.models.parameters.Parameter> extractParameters(Method method, String fullPath, Map<String, Model> definitions) {
         List<io.swagger.models.parameters.Parameter> parameters = new ArrayList<>();
+        boolean hasBodyParameter = false;
 
         for (Parameter parameter : method.getParameters()) {
             if (parameter.getAnnotation(Context.class) != null) {
@@ -176,6 +196,21 @@ public final class OpenApiDocGenerator {
                 p.setRequired(false);
                 p.setType("string");
                 parameters.add(p);
+                continue;
+            }
+
+            if (!hasBodyParameter) {
+                BodyParameter body = new BodyParameter();
+                body.setName("body");
+                Class<?> bodyType = parameter.getType();
+                if (!isSimpleType(bodyType)) {
+                    String bodyModelName = addModelAndDependencies(bodyType, definitions);
+                    if (bodyModelName != null) {
+                        body.setSchema(new RefModel(bodyModelName));
+                    }
+                }
+                parameters.add(body);
+                hasBodyParameter = true;
             }
         }
 
@@ -310,5 +345,53 @@ public final class OpenApiDocGenerator {
                 // Try the next known method name.
             }
         }
+    }
+
+    private static boolean isResponseType(Class<?> type) {
+        return type != null && javax.ws.rs.core.Response.class.isAssignableFrom(type);
+    }
+
+    private static boolean isSimpleType(Class<?> type) {
+        if (type == null) {
+            return true;
+        }
+        if (type.isPrimitive() || type.isEnum()) {
+            return true;
+        }
+        if (Number.class.isAssignableFrom(type)
+                || CharSequence.class.isAssignableFrom(type)
+                || Boolean.class == type
+                || Character.class == type
+                || java.util.Date.class.isAssignableFrom(type)
+                || java.time.temporal.Temporal.class.isAssignableFrom(type)) {
+            return true;
+        }
+        Package p = type.getPackage();
+        if (p != null && p.getName().startsWith("java.")) {
+            return true;
+        }
+        return Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type);
+    }
+
+    private static String addModelAndDependencies(Class<?> type, Map<String, Model> definitions) {
+        if (type == null || isSimpleType(type)) {
+            return null;
+        }
+        Map<String, Model> converted = ModelConverters.getInstance().read(type);
+        if (converted == null || converted.isEmpty()) {
+            return null;
+        }
+
+        for (Map.Entry<String, Model> entry : converted.entrySet()) {
+            if (!definitions.containsKey(entry.getKey())) {
+                definitions.put(entry.getKey(), entry.getValue());
+            }
+        }
+
+        String preferred = type.getSimpleName();
+        if (converted.containsKey(preferred)) {
+            return preferred;
+        }
+        return converted.keySet().iterator().next();
     }
 }

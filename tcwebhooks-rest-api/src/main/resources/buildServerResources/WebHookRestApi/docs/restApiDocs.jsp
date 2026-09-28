@@ -1017,6 +1017,18 @@ if (specUrl == null) {
       return text;
     }
 
+    function buildOperationPath(spec, path) {
+      const p = path || "/";
+      const base = spec.basePath || "";
+      if (!base || base === "/") {
+        return p;
+      }
+      if (p === base || p.indexOf(base + "/") === 0) {
+        return p;
+      }
+      return base + p;
+    }
+
     function renderNarrative(operation) {
       const purpose = operation["x-purpose"] || operation.description || "";
       const notes = asArray(operation["x-notes"]);
@@ -1045,7 +1057,7 @@ if (specUrl == null) {
       const primaryResponseCode = Object.keys(operation.responses || {}).sort()[0];
       const primaryResponse = (operation.responses || {})[primaryResponseCode] || {};
       const primaryResponseExample = responseExample(spec, primaryResponse);
-      const fullPath = (spec.basePath || "") + path;
+      const fullPath = buildOperationPath(spec, path);
 
       return `
         <article class="endpoint" id="${id}">
