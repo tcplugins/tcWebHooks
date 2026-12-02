@@ -312,41 +312,39 @@ public class ProjectFeatureToWebHookConfigConverter {
         }
 
         public Map<String, String> initParameters() {
-        	Map<String,String> parameters = new LinkedHashMap<>(); // use LinkedHashMap so that insertion order is maintained.
-            parameters.put(ID_KEY, this.webHookConfig.getUniqueKey());
-            parameters.put(URL_KEY, this.webHookConfig.getUrl());
-            parameters.put(TEMPLATE_KEY, this.webHookConfig.getPayloadTemplate());
-            parameters.put(ENABLED_KEY, this.webHookConfig.getEnabled().toString());
+        	Map<String,String> params = new LinkedHashMap<>(); // use LinkedHashMap so that insertion order is maintained.
+            params.put(ID_KEY, this.webHookConfig.getUniqueKey());
+            params.put(URL_KEY, this.webHookConfig.getUrl());
+            params.put(TEMPLATE_KEY, this.webHookConfig.getPayloadTemplate());
+            params.put(ENABLED_KEY, this.webHookConfig.getEnabled().toString());
             if (! this.webHookConfig.isHideSecureValues()) {
-                parameters.put(HIDE_SECURE_VALUES_KEY, Boolean.toString(this.webHookConfig.isHideSecureValues()));
+                params.put(HIDE_SECURE_VALUES_KEY, Boolean.toString(this.webHookConfig.isHideSecureValues()));
             }
-            if (this.webHookConfig.isEnabledForAllBuildsInProject()) {
-                parameters.put(BUILDS_ENABLED_KEY, ALL_PROJECT_BUILDS_ENABLED_VALUE);
+            if (Boolean.TRUE.equals(this.webHookConfig.isEnabledForAllBuildsInProject())) {
+                params.put(BUILDS_ENABLED_KEY, ALL_PROJECT_BUILDS_ENABLED_VALUE);
             } else {
-                parameters.put(BUILDS_ENABLED_KEY, SELECTED_PROJECT_BUILDS_ENABLED_KEY);
+                params.put(BUILDS_ENABLED_KEY, SELECTED_PROJECT_BUILDS_ENABLED_KEY);
             }
-            parameters.put(SUB_PROJECT_BUILDS_ENABLED_KEY, this.webHookConfig.isEnabledForSubProjects().toString());
+            params.put(SUB_PROJECT_BUILDS_ENABLED_KEY, this.webHookConfig.isEnabledForSubProjects().toString());
             if (CollectionUtils.isNotEmpty(this.webHookConfig.getEnabledBuildTypesSet())) {
-                parameters.put(BUILDIDS_KEY, this.myBuildTypeIdResolver.getExternalBuildTypeIds(this.webHookConfig.getEnabledBuildTypesSet()).stream().collect(Collectors.joining(",")));
+                params.put(BUILDIDS_KEY, this.myBuildTypeIdResolver.getExternalBuildTypeIds(this.webHookConfig.getEnabledBuildTypesSet()).stream().collect(Collectors.joining(",")));
             }
-            addBuildStates(parameters);
-            addTriggerFilters(parameters);
-            addHeaders(parameters);
-            addWebHookParameters(parameters);
+            addBuildStates(params);
+            addTriggerFilters(params);
+            addHeaders(params);
+            addWebHookParameters(params);
             if (this.webHookConfig.getAuthEnabled().booleanValue()) {
-                parameters.putAll(getAuthenticationAsParameters(this.webHookConfig.getAuthenticationConfig()));
+                params.putAll(getAuthenticationAsParameters(this.webHookConfig.getAuthenticationConfig()));
             }
-            return parameters;
+            return params;
         }
 
 
         private void addBuildStates(Map<String, String> parameters) {
             BuildState buildStates = this.webHookConfig.getBuildStates();
             Arrays.stream(BuildStateEnum.getNotifyStates())
-                    .filter(state -> buildStates.enabled(state))
-                    .forEach(state -> {
-                        parameters.put(state.getShortName(), buildStates.enabled(state) ? ENABLED : DISABLED);
-            });
+                    .filter(buildStates::enabled)
+                    .forEach(state -> parameters.put(state.getShortName(), buildStates.enabled(state) ? ENABLED : DISABLED));
             if (buildStates.enabled(BuildStateEnum.REPORT_STATISTICS)) {
                 parameters.put(BuildStateEnum.REPORT_STATISTICS.getShortName(), buildStates.enabled(BuildStateEnum.REPORT_STATISTICS) ? ENABLED : DISABLED);
             }
@@ -367,25 +365,28 @@ public class ProjectFeatureToWebHookConfigConverter {
                 Loggers.SERVER.warn("ProjectFeatureToWebHookConfigConverter :: unsupported authentication type: " + webHookAuthConfig.getType());
                 throw new OperationUnsupportedException(String.format("Failed to convert WebHookConfig to ProjectFeature. No registered authentication type '%s'", webHookAuthConfig.getType()));
             }
-            //return gson.toJson(this.webHookConfig.getAuthenticationConfig());
         }
 
         private void addTriggerFilters(Map<String, String> parameters) {
             int count = 0;
-            for (WebHookFilterConfig triggerFilter : this.webHookConfig.getTriggerFilters()) {
-                parameters.put(TRIGGER_FILTER_PREFIX + count + "_value", triggerFilter.getValue());
-                parameters.put(TRIGGER_FILTER_PREFIX + count + "_regex", triggerFilter.getRegex());
-                parameters.put(TRIGGER_FILTER_PREFIX + count + "_enabled", Boolean.toString(triggerFilter.isEnabled()));
-                count++;
+            if (this.webHookConfig.getTriggerFilters() != null) {
+                for (WebHookFilterConfig triggerFilter : this.webHookConfig.getTriggerFilters()) {
+                    parameters.put(TRIGGER_FILTER_PREFIX + count + VALUE_SUFFIX, triggerFilter.getValue());
+                    parameters.put(TRIGGER_FILTER_PREFIX + count + "_regex", triggerFilter.getRegex());
+                    parameters.put(TRIGGER_FILTER_PREFIX + count + "_enabled", Boolean.toString(triggerFilter.isEnabled()));
+                    count++;
+                }
             }
         }
 
         private void addHeaders(Map<String, String> parameters) {
             int count = 0;
-            for (WebHookHeaderConfig header : this.webHookConfig.getHeaders()) {
-                parameters.put(HEADER_PREFIX + count + "_name", header.name);
-                parameters.put(HEADER_PREFIX + count + "_value", header.value);
-                count++;
+            if (this.webHookConfig.getHeaders() != null) {
+                for (WebHookHeaderConfig header : this.webHookConfig.getHeaders()) {
+                    parameters.put(HEADER_PREFIX + count + NAME_SUFFIX, header.name);
+                    parameters.put(HEADER_PREFIX + count + VALUE_SUFFIX, header.value);
+                    count++;
+                }
             }
         }
 
@@ -397,8 +398,8 @@ public class ProjectFeatureToWebHookConfigConverter {
             int count = 0;
             if (this.webHookConfig.getParams() != null) {
                 for (WebHookParameterModel parameter : this.webHookConfig.getParams()) {
-                    parameters.put(WEBHOOK_PARAMETER_KEY_PREFIX + count + "_name", parameter.getName());
-                    parameters.put(WEBHOOK_PARAMETER_KEY_PREFIX + count + "_value", parameter.getValue());
+                    parameters.put(WEBHOOK_PARAMETER_KEY_PREFIX + count + NAME_SUFFIX, parameter.getName());
+                    parameters.put(WEBHOOK_PARAMETER_KEY_PREFIX + count + VALUE_SUFFIX, parameter.getValue());
                     if (parameter.getSecure() != null) {
                     	parameters.put(WEBHOOK_PARAMETER_KEY_PREFIX + count + "_secure", Boolean.toString(parameter.getSecure()));
                     }
@@ -425,25 +426,5 @@ public class ProjectFeatureToWebHookConfigConverter {
         public String getId() {
             return this.id;
         }
-
     }
-    
-//    public static class WebHookParameterModelExclusionStrategy implements ExclusionStrategy {
-//        @Override
-//        public boolean shouldSkipClass(Class<?> clazz) {
-//            return false;
-//        }
-//
-//        @Override
-//        public boolean shouldSkipField(FieldAttributes f) {
-//            System.out.println(f.getDeclaringClass());
-//           if (f.getDeclaringClass().isAssignableFrom(WebHookParameterModel.class) 
-//                   && "forceResolveTeamCityVariable".equals(f.getName())
-//                   && f.) {
-//                return true;
-//            }
-//            return false;
-//        }
-//    }
-
 }
