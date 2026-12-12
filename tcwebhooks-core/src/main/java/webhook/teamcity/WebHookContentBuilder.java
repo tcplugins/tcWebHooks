@@ -461,7 +461,9 @@ public class WebHookContentBuilder {
 		extraParameters.put(ExtraParameters.WEBHOOK, "preferredDateFormat", preferredDateFormat);
 		
 		// Now add any parameters passed in in the webhook configuration in plugin-settings.xml
-		extraParameters.putAll(ExtraParameters.WEBHOOK, parametersFromConfig.getAll());
+		if (parametersFromConfig != null) {
+		    extraParameters.putAll(ExtraParameters.WEBHOOK, parametersFromConfig.getAll());
+		}
 
 		if (project != null ) {
 			List<WebHookParameter> projectParameters = this.webHookParameterStore.getAllWebHookParameters(project);
