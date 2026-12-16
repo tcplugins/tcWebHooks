@@ -2,7 +2,7 @@ package webhook.teamcity.settings.project;
 
 import java.util.List;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import jetbrains.buildServer.serverSide.SProject;
 
