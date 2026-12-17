@@ -402,13 +402,13 @@ open class WebHookConfiguration() : ProjectFeature() {
 
     override fun validate(consumer: ErrorConsumer) {
         super.validate(consumer)
-        if (webHookId == null && !hasParam("webHookId")) {
+        if (isMissingOrBlank(webHookId, "webHookId")) {
             consumer.consumePropertyError("webHookId", "mandatory 'webHookId' property is not specified")
         }
-        if (url == null && !hasParam("url")) {
+        if (isMissingOrBlank(url, "url")) {
             consumer.consumePropertyError("url", "mandatory 'url' property is not specified")
         }
-        if (template == null && !hasParam("template")) {
+        if (isMissingOrBlank(template,"template")) {
             consumer.consumePropertyError("template", "mandatory 'template' property is not specified")
         }
         authentication?.validate(consumer)
@@ -678,3 +678,11 @@ fun ProjectFeatures.webHookConfiguration(webhookConfig: WebHookConfiguration): W
     return webhookConfig
 }
 
+/**
+ * Check that both the named parameter and the directValue do not contain a null, empty or blank string
+ */
+private fun Parametrized.isMissingOrBlank(directValue: String?, paramName: String): Boolean {
+    val raw = params.firstOrNull { it.name == paramName }?.value
+    val effective = directValue ?: raw
+    return effective.isNullOrBlank()
+}

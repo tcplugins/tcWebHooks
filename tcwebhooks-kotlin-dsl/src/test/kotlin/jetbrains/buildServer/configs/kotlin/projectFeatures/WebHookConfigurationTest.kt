@@ -446,4 +446,15 @@ class WebHookConfigurationTest {
         assertTrue(consumer.errors.contains("parameter 'parameters.my_name' is declared 3 times"))
         assertTrue(consumer.errors.contains("parameter 'parameters.fooParam' is declared 2 times"))
     }
+
+    @Test
+    fun validationFailsWhenUrlIsEmpty() {
+        var localHook = WebHookConfiguration {
+            url = ""
+        }
+        val consumer = Consumer()
+        localHook.validate(consumer)
+        assertTrue(consumer.errorsReported())
+        assertTrue(consumer.errors.contains("mandatory 'url' property is not specified"))
+    }
 }
