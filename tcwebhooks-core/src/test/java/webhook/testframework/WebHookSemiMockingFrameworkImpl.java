@@ -196,26 +196,26 @@ public class WebHookSemiMockingFrameworkImpl implements WebHookMockingFramework 
 	}
 	
 	private WebHookAuthenticatorProvider setupAuthenticatorProviderAndRegisterFactories() {
-		WebHookAuthenticatorProvider authenticatorProvider = new WebHookAuthenticatorProvider();
-		UsernamePasswordAuthenticatorFactory authenticatorFactory =  new UsernamePasswordAuthenticatorFactory(authenticatorProvider);
+		WebHookAuthenticatorProvider localAuthenticatorProvider = new WebHookAuthenticatorProvider();
+		UsernamePasswordAuthenticatorFactory authenticatorFactory =  new UsernamePasswordAuthenticatorFactory(localAuthenticatorProvider);
 		authenticatorFactory.register();
-		return authenticatorProvider;
+		return localAuthenticatorProvider;
 	}
 
 	private WebHookPayloadManager setupPayloadManagerAndRegisterPayloadFormats() {
-		WebHookPayloadManager webHookPayloadManager = new WebHookPayloadManager(sBuildServer);
-		WebHookPayload nvPairsPayloadFormat = new WebHookPayloadNameValuePairs(webHookPayloadManager, webHookVariableResolverManager);
+		WebHookPayloadManager localWebHookPayloadManager = new WebHookPayloadManager(sBuildServer);
+		WebHookPayload nvPairsPayloadFormat = new WebHookPayloadNameValuePairs(localWebHookPayloadManager, webHookVariableResolverManager);
 		nvPairsPayloadFormat.register();
 		
-		WebHookPayload jsonPayloadFormat = new WebHookPayloadJsonTemplate(webHookPayloadManager, webHookVariableResolverManager);
+		WebHookPayload jsonPayloadFormat = new WebHookPayloadJsonTemplate(localWebHookPayloadManager, webHookVariableResolverManager);
 		
 		jsonPayloadFormat.register();
-		WebHookPayload tailoredJsonPayloadFormat = new WebHookPayloadTailoredJson(webHookPayloadManager, webHookVariableResolverManager);
+		WebHookPayload tailoredJsonPayloadFormat = new WebHookPayloadTailoredJson(localWebHookPayloadManager, webHookVariableResolverManager);
 		tailoredJsonPayloadFormat.register();
 		
-		WebHookPayload jsonTemplatePayloadFormat = new WebHookPayloadJsonTemplate(webHookPayloadManager, webHookVariableResolverManager);
+		WebHookPayload jsonTemplatePayloadFormat = new WebHookPayloadJsonTemplate(localWebHookPayloadManager, webHookVariableResolverManager);
 		jsonTemplatePayloadFormat.register();
-		return webHookPayloadManager;
+		return localWebHookPayloadManager;
 	}
 
 	@Override

@@ -24,6 +24,8 @@ import webhook.teamcity.payload.WebHookTemplateContent;
 import webhook.teamcity.payload.WebHookTemplateResolver;
 import webhook.teamcity.payload.content.ExtraParameters;
 import webhook.teamcity.payload.content.WebHookPayloadContent;
+import webhook.teamcity.payload.template.TemplateNotFoundException;
+import webhook.teamcity.payload.template.UnSupportedBuildStateException;
 import webhook.teamcity.payload.variableresolver.VariableMessageBuilder;
 import webhook.teamcity.payload.variableresolver.VariableResolver;
 import webhook.teamcity.payload.variableresolver.VariableResolverFactory;
@@ -225,7 +227,28 @@ public class WebHookContentBuilder {
 					hasBuildChangedHistoricalState(sBuild, getPreviousNonPersonalBuild(wh, sBuild)))));
 			
 			if (Boolean.TRUE.equals(wh.isEnabled())){
-				templateForThisBuild = findTemplateForState(sBuild, BuildState.getEffectiveState(state, sBuild.getStatusDescriptor().isSuccessful(), this.hasBuildChangedHistoricalState(sBuild,getPreviousNonPersonalBuild(wh, sBuild))), whc.getPayloadTemplate());
+				templateForThisBuild = null;
+				try {
+					templateForThisBuild = findTemplateForState(
+							sBuild, 
+							BuildState.getEffectiveState(state, sBuild.getStatusDescriptor().isSuccessful(), this.hasBuildChangedHistoricalState(sBuild,getPreviousNonPersonalBuild(wh, sBuild))),
+							whc.getPayloadTemplate());
+				} catch (UnSupportedBuildStateException ex) {
+					// For the special cases of FIXED and BROKEN, use the SUCCESS and FAILED templates if we were unable to get a template for the relevant BuildState
+					if (BuildStateEnum.BUILD_FIXED.equals(ex.getBuildState())) {
+						Loggers.SERVER.warn(String.format("Unable to resolve a template for id '%s' with buildState 'BUILD_FIXED'. Attempting to use the 'BUILD_SUCCESSFUL' one instead", whc.getPayloadTemplate()));
+						templateForThisBuild = findTemplateForState(
+								sBuild, 
+								BuildStateEnum.BUILD_SUCCESSFUL, 
+								whc.getPayloadTemplate());
+					} else if (BuildStateEnum.BUILD_BROKEN.equals(ex.getBuildState())) {
+						Loggers.SERVER.warn(String.format("Unable to resolve a template for id '%s' with buildState 'BUILD_BROKEN'. Attempting to use the 'BUILD_FAILED' one instead", whc.getPayloadTemplate()));
+						templateForThisBuild = findTemplateForState(
+								sBuild, 
+								BuildStateEnum.BUILD_FAILED, 
+								whc.getPayloadTemplate());
+					}
+				}
 				ExtraParameters extraParameters = mergeParameters(whc.getParams(), sBuild.getBuildType().getProject(), sBuild, getPreferredDateFormat(templateForThisBuild));
 				WebHookPayloadContent content = new WebHookPayloadContent(variableResolverFactory, server, sBuild, getPreviousNonPersonalBuild(wh, sBuild), BuildState.getEffectiveState(state, sBuild.getStatusDescriptor().isSuccessful(), this.hasBuildChangedHistoricalState(sBuild, getPreviousNonPersonalBuild(wh, sBuild))), extraParameters, whc.getEnabledTemplates());
 				Map<String,VariableMessageBuilder> builders = createVariableMessageBuilders(payloadFormat, content);

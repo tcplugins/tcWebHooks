@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<webhook-template id="testFormat" enabled="true"
+	rank="10" format="jsonTemplate">
+	<template-description>Test with only success and failure states	</template-description>
+	<template-tool-tip>Just for testing	</template-tool-tip>
+	<preferred-date-format></preferred-date-format>
+	<templates max-id="5">
+		<template id="1">
+			<template-text use-for-branch-template="false">{ "test": true, "success": true, "branch": false }</template-text>
+			<branch-template-text>{ "test": true, "success": true, "branch": true }</branch-template-text>
+			<states>
+				<state type="buildSuccessful" enabled="true" />
+			</states>
+		</template>
+		<template id="2">
+			<template-text use-for-branch-template="false">{ "test": true, "failure": true, "branch": false }</template-text>
+			<branch-template-text>{ "test": true, "failure": true, "branch": true }</branch-template-text>
+			<states>
+				<state type="buildFailed" enabled="true" />
+			</states>
+		</template>
+	</templates>
+</webhook-template>
