@@ -509,7 +509,7 @@ WebHooksPlugin = {
     		$j("#previewTemplateItemDialogBuildSelect").empty().append($j('<option></option>').val(null).text("Loading build history..."))
     		$j.ajax ({
     			url: window['base_uri'] + '/app/rest/builds?locator=' + locator
-    					+ "state:finished&fields=build(id,number,status,finishDate,buildType(id,name))",
+    					+ "state:finished,branch:default:any&fields=build(id,number,status,finishDate,buildType(id,name))",
     			type: "GET",
     			headers : {
     				'Accept' : 'application/json'
